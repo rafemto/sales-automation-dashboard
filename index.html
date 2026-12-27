@@ -1,0 +1,684 @@
+<!DOCTYPE html>
+<html lang="es" data-theme="light">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="description" content="Dashboard demostrativo de automatización de ventas con datos ficticios: KPIs, gráficos, pedidos, filtros y exportación CSV.">
+<title>Sales Automation Dashboard — Demo</title>
+<style>
+  :root{
+    --bg:#eef3fb; --surface:#ffffff; --surface-2:#f4f8ff; --text:#0f2040; --muted:#5b6b86;
+    --border:#d7e3f5; --blue:#1763d6; --blue-2:#0b3f8f; --cyan:#19a7ce; --green:#12936b;
+    --amber:#b7791f; --red:#c2413a; --violet:#6d5bd0; --shadow:0 10px 30px rgba(11,63,143,.10);
+    --radius:16px; --input:#ffffff;
+  }
+  [data-theme="dark"]{
+    --bg:#081426; --surface:#0e1f3a; --surface-2:#122847; --text:#eaf2ff; --muted:#a9bcd8;
+    --border:#24406a; --blue:#4d93ff; --blue-2:#9cc2ff; --cyan:#38c6e8; --green:#35c48d;
+    --amber:#e5b45a; --red:#ff8a80; --violet:#b3a6ff; --shadow:0 10px 30px rgba(0,0,0,.35);
+    --input:#0b1c34;
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{margin:0;font-family:Inter,system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;background:var(--bg);color:var(--text);line-height:1.5}
+  a{color:var(--blue)}
+  button,input,select{font:inherit}
+  :focus-visible{outline:3px solid var(--cyan);outline-offset:2px}
+
+  header.topbar{position:sticky;top:0;z-index:20;background:linear-gradient(120deg,var(--blue-2),var(--blue) 60%,var(--cyan));color:#fff;box-shadow:var(--shadow)}
+  [data-theme="dark"] header.topbar{background:linear-gradient(120deg,#061a38,#0b3f8f 60%,#0e6f8f)}
+  .topbar-inner{max-width:1280px;margin:0 auto;padding:18px 20px;display:flex;gap:16px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+  .brand{display:flex;gap:14px;align-items:center;min-width:0}
+  .logo{width:48px;height:48px;flex:0 0 48px;border-radius:14px;background:rgba(255,255,255,.16);display:grid;place-items:center;border:1px solid rgba(255,255,255,.35)}
+  .brand h1{font-size:1.35rem;margin:0;line-height:1.2}
+  .brand p{margin:2px 0 0;opacity:.9;font-size:.92rem}
+  .top-actions{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+  .badge{font-size:.78rem;font-weight:700;letter-spacing:.04em;text-transform:uppercase;background:rgba(255,255,255,.18);border:1px solid rgba(255,255,255,.4);padding:6px 10px;border-radius:999px}
+  .btn{border:1px solid transparent;border-radius:10px;padding:9px 14px;font-weight:650;cursor:pointer;background:var(--blue);color:#fff;transition:transform .12s ease,opacity .12s ease}
+  .btn:hover{opacity:.92}.btn:active{transform:translateY(1px)}
+  .btn-ghost{background:rgba(255,255,255,.14);color:#fff;border-color:rgba(255,255,255,.45)}
+  .btn-outline{background:var(--surface);color:var(--blue);border-color:var(--border)}
+  .btn-sm{padding:7px 11px;font-size:.9rem}
+
+  main{max-width:1280px;margin:0 auto;padding:22px 20px 44px}
+  .notice{background:var(--surface-2);border:1px solid var(--border);border-left:5px solid var(--blue);border-radius:12px;padding:12px 16px;margin-bottom:18px;color:var(--muted)}
+  .notice strong{color:var(--text)}
+
+  .kpi-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-bottom:16px}
+  .card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);box-shadow:var(--shadow);padding:18px}
+  .kpi .label{color:var(--muted);font-size:.86rem;font-weight:650;text-transform:uppercase;letter-spacing:.05em;display:flex;justify-content:space-between;gap:8px}
+  .kpi .value{font-size:1.9rem;font-weight:800;margin:6px 0 2px;color:var(--blue-2)}
+  [data-theme="dark"] .kpi .value{color:var(--text)}
+  .delta{font-size:.85rem;font-weight:700}
+  .delta.up{color:var(--green)} .delta.down{color:var(--red)}
+  .kpi .hint{color:var(--muted);font-size:.86rem}
+
+  .grid-2{display:grid;grid-template-columns:2fr 1fr;gap:16px;margin-bottom:16px}
+  .grid-2b{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:16px}
+  .card h2{margin:0 0 4px;font-size:1.08rem}
+  .card .sub{margin:0 0 14px;color:var(--muted);font-size:.9rem}
+  .chart-wrap{position:relative;width:100%;height:300px}
+  canvas#revenueChart{width:100%;height:100%;display:block}
+  .donut-wrap{display:flex;gap:16px;align-items:center;flex-wrap:wrap}
+  .legend{list-style:none;margin:0;padding:0;display:grid;gap:8px;font-size:.92rem}
+  .legend li{display:flex;align-items:center;gap:8px}
+  .swatch{width:12px;height:12px;border-radius:3px;flex:0 0 12px}
+
+  .workflow{display:flex;justify-content:space-between;gap:14px;align-items:center;padding:12px 0;border-bottom:1px solid var(--border)}
+  .workflow:last-child{border-bottom:0;padding-bottom:0}
+  .workflow:first-of-type{padding-top:0}
+  .workflow h3{margin:0;font-size:.98rem}
+  .workflow p{margin:2px 0 0;color:var(--muted);font-size:.88rem}
+  .switch{position:relative;width:50px;height:28px;flex:0 0 50px}
+  .switch input{opacity:0;width:100%;height:100%;margin:0;cursor:pointer;position:absolute;inset:0;z-index:2}
+  .track{position:absolute;inset:0;background:var(--border);border-radius:999px;transition:background .15s}
+  .track::after{content:"";position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;background:#fff;box-shadow:0 1px 4px rgba(0,0,0,.3);transition:left .15s}
+  .switch input:checked + .track{background:var(--blue)}
+  .switch input:checked + .track::after{left:25px}
+  .switch input:focus-visible + .track{outline:3px solid var(--cyan);outline-offset:2px}
+
+  .bar-row{display:grid;grid-template-columns:130px 1fr 74px;gap:10px;align-items:center;margin:10px 0;font-size:.9rem}
+  .bar-track{height:12px;background:var(--surface-2);border:1px solid var(--border);border-radius:999px;overflow:hidden}
+  .bar-fill{height:100%;background:linear-gradient(90deg,var(--blue),var(--cyan));border-radius:999px}
+  .bar-row .amount{text-align:right;font-weight:700}
+
+  .filters{display:grid;grid-template-columns:2fr 1fr 1fr 1fr 1fr;gap:12px;margin-bottom:14px}
+  .field{display:grid;gap:5px}
+  .field label{font-size:.83rem;font-weight:700;color:var(--muted)}
+  .field input,.field select{width:100%;padding:10px 11px;border:1px solid var(--border);border-radius:10px;background:var(--input);color:var(--text)}
+  .toolbar{display:flex;justify-content:space-between;gap:12px;align-items:center;flex-wrap:wrap;margin-bottom:10px}
+  .toolbar .count{color:var(--muted);font-size:.92rem}
+  .toolbar .actions{display:flex;gap:10px;flex-wrap:wrap}
+
+  .table-wrap{overflow-x:auto;border:1px solid var(--border);border-radius:12px}
+  table{width:100%;border-collapse:collapse;min-width:860px;background:var(--surface)}
+  caption{text-align:left;padding:10px 12px;color:var(--muted);font-size:.9rem}
+  th,td{padding:11px 12px;text-align:left;border-bottom:1px solid var(--border);vertical-align:middle}
+  thead th{background:var(--surface-2);font-size:.82rem;text-transform:uppercase;letter-spacing:.04em;color:var(--muted);white-space:nowrap}
+  tbody tr:hover{background:var(--surface-2)}
+  th button.sort{background:none;border:0;color:inherit;font:inherit;font-weight:800;cursor:pointer;padding:0;text-transform:inherit;letter-spacing:inherit}
+  .num{text-align:right;font-variant-numeric:tabular-nums}
+  th.num{text-align:right}
+  .status{display:inline-block;padding:3px 9px;border-radius:999px;font-size:.8rem;font-weight:750;white-space:nowrap}
+  .status-completado{background:rgba(18,147,107,.14);color:var(--green)}
+  .status-enviado{background:rgba(23,99,214,.14);color:var(--blue)}
+  .status-pendiente{background:rgba(183,121,31,.16);color:var(--amber)}
+  .status-cancelado{background:rgba(194,65,58,.13);color:var(--red)}
+  .muted{color:var(--muted)} .small{font-size:.86rem}
+  .empty{padding:28px;text-align:center;color:var(--muted)}
+  .pagination{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-top:12px}
+  .pagination .pages{display:flex;gap:8px;align-items:center}
+
+  footer{max-width:1280px;margin:0 auto;padding:0 20px 30px;color:var(--muted);font-size:.9rem}
+  .toast{position:fixed;right:18px;bottom:18px;z-index:50;background:var(--blue-2);color:#fff;padding:12px 16px;border-radius:12px;box-shadow:var(--shadow);opacity:0;transform:translateY(8px);pointer-events:none;transition:opacity .2s,transform .2s;max-width:min(92vw,380px)}
+  [data-theme="dark"] .toast{background:#123a73}
+  .toast.show{opacity:1;transform:none}
+
+  @media (max-width:1020px){
+    .kpi-grid{grid-template-columns:repeat(2,1fr)}
+    .grid-2,.grid-2b{grid-template-columns:1fr}
+    .filters{grid-template-columns:1fr 1fr}
+  }
+  @media (max-width:560px){
+    main{padding:16px 12px 36px}
+    .topbar-inner{padding:14px 12px}
+    .kpi-grid{grid-template-columns:1fr}
+    .filters{grid-template-columns:1fr}
+    .chart-wrap{height:240px}
+    .bar-row{grid-template-columns:96px 1fr 64px}
+    .brand h1{font-size:1.15rem}
+  }
+  @media (prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="topbar-inner">
+    <div class="brand">
+      <div class="logo" aria-hidden="true">
+        <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="M7 15l4-5 3 3 5-7"/></svg>
+      </div>
+      <div>
+        <h1>Automatización de ventas</h1>
+        <p>Panel demostrativo de pedidos, canales y flujos automáticos</p>
+      </div>
+    </div>
+    <div class="top-actions">
+      <span class="badge">Datos ficticios</span>
+      <button class="btn btn-ghost" id="themeToggle" type="button" aria-pressed="false">🌙 Tema oscuro</button>
+    </div>
+  </div>
+</header>
+
+<main>
+  <div class="notice" role="note">
+    <strong>Demo segura:</strong> todos los clientes, pedidos e importes de esta página son inventados.
+    No hay conexión con ningún servidor ni se envía información fuera de tu navegador.
+  </div>
+
+  <!-- KPIs -->
+  <section class="kpi-grid" aria-label="Indicadores clave">
+    <article class="card kpi">
+      <div class="label"><span>Ingresos</span><span aria-hidden="true">💶</span></div>
+      <div class="value" id="kpiRevenue">—</div>
+      <div><span class="delta up">▲ 12,4%</span> <span class="hint">vs. periodo anterior (demo)</span></div>
+    </article>
+    <article class="card kpi">
+      <div class="label"><span>Pedidos</span><span aria-hidden="true">🧾</span></div>
+      <div class="value" id="kpiOrders">—</div>
+      <div><span class="delta up">▲ 8,1%</span> <span class="hint">vs. periodo anterior (demo)</span></div>
+    </article>
+    <article class="card kpi">
+      <div class="label"><span>Ticket medio</span><span aria-hidden="true">🛒</span></div>
+      <div class="value" id="kpiTicket">—</div>
+      <div><span class="delta up">▲ 3,9%</span> <span class="hint">vs. periodo anterior (demo)</span></div>
+    </article>
+    <article class="card kpi">
+      <div class="label"><span>Clientes activos</span><span aria-hidden="true">👥</span></div>
+      <div class="value" id="kpiClients">—</div>
+      <div><span class="delta down">▼ 1,2%</span> <span class="hint">vs. periodo anterior (demo)</span></div>
+    </article>
+  </section>
+
+  <!-- Charts -->
+  <section class="grid-2">
+    <article class="card">
+      <h2>Ingresos por día</h2>
+      <p class="sub">Suma diaria de pedidos no cancelados según los filtros aplicados (gráfico Canvas).</p>
+      <div class="chart-wrap"><canvas id="revenueChart" role="img" aria-label="Gráfico de líneas y barras de ingresos diarios"></canvas></div>
+    </article>
+    <article class="card">
+      <h2>Pedidos por canal</h2>
+      <p class="sub">Distribución de pedidos filtrados (gráfico SVG).</p>
+      <div class="donut-wrap">
+        <svg id="channelDonut" width="190" height="190" viewBox="0 0 190 190" role="img" aria-label="Gráfico circular de pedidos por canal"></svg>
+        <ul class="legend" id="channelLegend"></ul>
+      </div>
+    </article>
+  </section>
+
+  <section class="grid-2b">
+    <article class="card">
+      <h2>Flujos de automatización</h2>
+      <p class="sub">Interruptores de demostración: solo cambian el estado en esta página.</p>
+      <div id="workflows"></div>
+    </article>
+    <article class="card">
+      <h2>Ingresos por categoría</h2>
+      <p class="sub">Categorías con más ingresos en la selección actual.</p>
+      <div id="categoryBars"></div>
+    </article>
+  </section>
+
+  <!-- Table -->
+  <section class="card" aria-labelledby="ordersTitle">
+    <h2 id="ordersTitle">Pedidos y clientes</h2>
+    <p class="sub">Busca, filtra por estado y fechas, ordena pulsando las cabeceras y exporta la selección a CSV.</p>
+
+    <form class="filters" id="filterForm">
+      <div class="field">
+        <label for="searchInput">Buscar (cliente, producto o nº de pedido)</label>
+        <input id="searchInput" type="search" placeholder="Ej.: Ana, auriculares, PED-…" autocomplete="off">
+      </div>
+      <div class="field">
+        <label for="statusSelect">Estado</label>
+        <select id="statusSelect">
+          <option value="">Todos</option>
+          <option>Completado</option>
+          <option>Enviado</option>
+          <option>Pendiente</option>
+          <option>Cancelado</option>
+        </select>
+      </div>
+      <div class="field">
+        <label for="channelSelect">Canal</label>
+        <select id="channelSelect">
+          <option value="">Todos</option>
+          <option>Tienda web</option>
+          <option>Marketplace</option>
+          <option>Redes sociales</option>
+          <option>Email</option>
+        </select>
+      </div>
+      <div class="field">
+        <label for="dateFrom">Desde</label>
+        <input id="dateFrom" type="date">
+      </div>
+      <div class="field">
+        <label for="dateTo">Hasta</label>
+        <input id="dateTo" type="date">
+      </div>
+    </form>
+
+    <div class="toolbar">
+      <span class="count" id="resultCount" aria-live="polite"></span>
+      <div class="actions">
+        <button class="btn btn-outline btn-sm" id="resetFilters" type="button">Restablecer filtros</button>
+        <button class="btn btn-sm" id="exportCsv" type="button">⬇ Exportar CSV</button>
+      </div>
+    </div>
+
+    <div class="table-wrap">
+      <table id="ordersTable">
+        <caption>Pedidos ficticios generados localmente para esta demostración.</caption>
+        <thead>
+          <tr>
+            <th scope="col"><button class="sort" type="button" data-sort="id">Pedido ↕</button></th>
+            <th scope="col"><button class="sort" type="button" data-sort="date">Fecha ↕</button></th>
+            <th scope="col"><button class="sort" type="button" data-sort="client">Cliente ↕</button></th>
+            <th scope="col">Producto</th>
+            <th scope="col">Canal</th>
+            <th scope="col"><button class="sort" type="button" data-sort="status">Estado ↕</button></th>
+            <th scope="col" class="num"><button class="sort" type="button" data-sort="amount">Importe ↕</button></th>
+          </tr>
+        </thead>
+        <tbody id="ordersBody"></tbody>
+      </table>
+      <div class="empty" id="emptyState" hidden>No hay pedidos que coincidan con esos filtros. Prueba a ampliar las fechas o limpiar la búsqueda.</div>
+    </div>
+
+    <div class="pagination">
+      <span class="muted small" id="pageInfo"></span>
+      <div class="pages">
+        <button class="btn btn-outline btn-sm" id="prevPage" type="button">← Anterior</button>
+        <button class="btn btn-outline btn-sm" id="nextPage" type="button">Siguiente →</button>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  Dashboard de demostración sin backend. Los datos se generan en el navegador con una semilla fija,
+  así que verás siempre los mismos pedidos ficticios. La exportación CSV se crea localmente.
+</footer>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+"use strict";
+
+/* ---------- Datos ficticios (semilla fija = mismos datos en cada visita) ---------- */
+function mulberry32(seed){
+  return function(){
+    seed |= 0; seed = seed + 0x6D2B79F5 | 0;
+    var t = Math.imul(seed ^ seed >>> 15, 1 | seed);
+    t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
+    return ((t ^ t >>> 14) >>> 0) / 4294967296;
+  };
+}
+var rand = mulberry32(20261227);
+function pick(arr){ return arr[Math.floor(rand() * arr.length)]; }
+
+var CLIENTS = ["Ana Torres","Luis Prado","Marta Ruiz","Diego Sanz","Lucía Vega","Pablo Ortiz",
+  "Carmen León","Hugo Marín","Sara Campos","Iván Ríos","Nora Gil","Raúl Peña",
+  "Elena Mora","Tomás Vidal","Julia Serra","Óscar Bravo"];
+var PRODUCTS = [
+  {name:"Auriculares inalámbricos", category:"Audio", base:59},
+  {name:"Teclado mecánico", category:"Informática", base:89},
+  {name:"Mochila urbana", category:"Accesorios", base:45},
+  {name:"Lámpara LED regulable", category:"Hogar", base:34},
+  {name:"Smartwatch deportivo", category:"Wearables", base:129},
+  {name:"Silla ergonómica", category:"Hogar", base:199},
+  {name:"Altavoz portátil", category:"Audio", base:49},
+  {name:"Curso de automatización", category:"Formación", base:79},
+  {name:"Kit de herramientas", category:"Hogar", base:39},
+  {name:"Monitor 27 pulgadas", category:"Informática", base:219}
+];
+var CHANNELS = ["Tienda web","Marketplace","Redes sociales","Email"];
+var STATUSES = ["Completado","Completado","Completado","Enviado","Enviado","Pendiente","Cancelado"];
+var CHANNEL_COLORS = {"Tienda web":"#1763d6","Marketplace":"#19a7ce","Redes sociales":"#6d5bd0","Email":"#12936b"};
+
+var ORDERS = [];
+(function generateOrders(){
+  var today = new Date(); today.setHours(12,0,0,0);
+  for (var i = 0; i < 72; i++){
+    var product = pick(PRODUCTS);
+    var qty = 1 + Math.floor(rand() * 3);
+    var date = new Date(today);
+    date.setDate(today.getDate() - Math.floor(rand() * 45));
+    ORDERS.push({
+      id: "PED-" + (1042 + i),
+      date: date,
+      client: pick(CLIENTS),
+      product: product.name,
+      category: product.category,
+      channel: pick(CHANNELS),
+      status: pick(STATUSES),
+      qty: qty,
+      amount: Math.round(product.base * qty * (0.9 + rand() * 0.25) * 100) / 100
+    });
+  }
+})();
+
+var WORKFLOWS = [
+  {name:"Confirmación automática de pedido", desc:"Envía el recibo al cliente al completarse la compra.", on:true, runs:"1.284 ejecuciones (demo)"},
+  {name:"Recuperación de carritos", desc:"Recordatorio a las 24 h si el carrito sigue sin pagar.", on:true, runs:"342 ejecuciones (demo)"},
+  {name:"Aviso de stock bajo", desc:"Alerta interna cuando un producto baja de 10 unidades.", on:false, runs:"57 ejecuciones (demo)"},
+  {name:"Resumen semanal de ventas", desc:"Informe con KPIs cada lunes a las 9:00.", on:true, runs:"26 ejecuciones (demo)"}
+];
+
+/* ---------- Estado y utilidades ---------- */
+var state = { sortKey:"date", sortDir:-1, page:1, pageSize:10 };
+var money = new Intl.NumberFormat("es-ES",{style:"currency",currency:"EUR"});
+var dateFmt = new Intl.DateTimeFormat("es-ES",{day:"2-digit",month:"short",year:"numeric"});
+var $ = function(id){ return document.getElementById(id); };
+
+function isoDay(d){
+  var m = String(d.getMonth()+1).padStart(2,"0"), day = String(d.getDate()).padStart(2,"0");
+  return d.getFullYear() + "-" + m + "-" + day;
+}
+function escapeHtml(s){
+  return String(s).replace(/[&<>"']/g, function(c){
+    return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];
+  });
+}
+var toastTimer = null;
+function toast(msg){
+  var el = $("toast"); el.textContent = msg; el.classList.add("show");
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(function(){ el.classList.remove("show"); }, 3200);
+}
+
+/* ---------- Tema claro / oscuro ---------- */
+function applyTheme(theme){
+  document.documentElement.setAttribute("data-theme", theme);
+  var dark = theme === "dark";
+  var btn = $("themeToggle");
+  btn.textContent = dark ? "☀️ Tema claro" : "🌙 Tema oscuro";
+  btn.setAttribute("aria-pressed", String(dark));
+  try { localStorage.setItem("sales-dashboard-theme", theme); } catch(e){}
+  render(); /* redibuja el gráfico con los colores del tema */
+}
+(function initTheme(){
+  var saved = null;
+  try { saved = localStorage.getItem("sales-dashboard-theme"); } catch(e){}
+  if (!saved && window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches) saved = "dark";
+  document.documentElement.setAttribute("data-theme", saved === "dark" ? "dark" : "light");
+})();
+$("themeToggle").addEventListener("click", function(){
+  applyTheme(document.documentElement.getAttribute("data-theme") === "dark" ? "light" : "dark");
+});
+
+/* ---------- Filtros, orden y paginación ---------- */
+function filteredOrders(){
+  var q = $("searchInput").value.trim().toLowerCase();
+  var status = $("statusSelect").value;
+  var channel = $("channelSelect").value;
+  var from = $("dateFrom").value, to = $("dateTo").value;
+  var rows = ORDERS.filter(function(o){
+    if (status && o.status !== status) return false;
+    if (channel && o.channel !== channel) return false;
+    var day = isoDay(o.date);
+    if (from && day < from) return false;
+    if (to && day > to) return false;
+    if (q){
+      var hay = (o.id + " " + o.client + " " + o.product + " " + o.category).toLowerCase();
+      if (hay.indexOf(q) === -1) return false;
+    }
+    return true;
+  });
+  var key = state.sortKey, dir = state.sortDir;
+  rows.sort(function(a,b){
+    var va = a[key], vb = b[key];
+    if (va instanceof Date) { va = va.getTime(); vb = vb.getTime(); }
+    if (typeof va === "string") return va.localeCompare(vb, "es") * dir;
+    return (va - vb) * dir;
+  });
+  return rows;
+}
+
+/* ---------- Render: KPIs ---------- */
+function renderKpis(rows){
+  var valid = rows.filter(function(o){ return o.status !== "Cancelado"; });
+  var revenue = valid.reduce(function(s,o){ return s + o.amount; }, 0);
+  var clients = {};
+  valid.forEach(function(o){ clients[o.client] = true; });
+  $("kpiRevenue").textContent = money.format(revenue);
+  $("kpiOrders").textContent = rows.length.toLocaleString("es-ES");
+  $("kpiTicket").textContent = valid.length ? money.format(revenue / valid.length) : money.format(0);
+  $("kpiClients").textContent = Object.keys(clients).length.toLocaleString("es-ES");
+}
+
+/* ---------- Render: gráfico Canvas (ingresos por día) ---------- */
+function renderRevenueChart(rows){
+  var canvas = $("revenueChart"), wrap = canvas.parentElement;
+  var dpr = window.devicePixelRatio || 1;
+  var w = wrap.clientWidth, h = wrap.clientHeight;
+  canvas.width = w * dpr; canvas.height = h * dpr;
+  var ctx = canvas.getContext("2d");
+  ctx.setTransform(dpr,0,0,dpr,0,0);
+  ctx.clearRect(0,0,w,h);
+
+  var styles = getComputedStyle(document.documentElement);
+  var blue = styles.getPropertyValue("--blue").trim() || "#1763d6";
+  var cyan = styles.getPropertyValue("--cyan").trim() || "#19a7ce";
+  var muted = styles.getPropertyValue("--muted").trim() || "#5b6b86";
+  var border = styles.getPropertyValue("--border").trim() || "#d7e3f5";
+
+  var byDay = {};
+  rows.forEach(function(o){
+    if (o.status === "Cancelado") return;
+    var k = isoDay(o.date);
+    byDay[k] = (byDay[k] || 0) + o.amount;
+  });
+  var days = Object.keys(byDay).sort();
+  ctx.font = "12px system-ui, sans-serif";
+  if (!days.length){
+    ctx.fillStyle = muted; ctx.textAlign = "center";
+    ctx.fillText("Sin datos para los filtros actuales", w/2, h/2);
+    return;
+  }
+  var max = Math.max.apply(null, days.map(function(d){ return byDay[d]; }));
+  max = Math.ceil(max / 100) * 100 || 100;
+
+  var padL = 52, padR = 14, padT = 14, padB = 34;
+  var plotW = w - padL - padR, plotH = h - padT - padB;
+  var stepX = days.length > 1 ? plotW / (days.length - 1) : plotW;
+  var x = function(i){ return padL + (days.length > 1 ? i * stepX : plotW/2); };
+  var y = function(v){ return padT + plotH - (v / max) * plotH; };
+
+  /* rejilla + eje Y */
+  ctx.strokeStyle = border; ctx.fillStyle = muted; ctx.lineWidth = 1; ctx.textAlign = "right";
+  for (var g = 0; g <= 4; g++){
+    var val = max * g / 4, gy = y(val);
+    ctx.beginPath(); ctx.moveTo(padL, gy); ctx.lineTo(w - padR, gy); ctx.stroke();
+    ctx.fillText(Math.round(val) + " €", padL - 8, gy + 4);
+  }
+  /* barras suaves */
+  var barW = Math.max(3, Math.min(18, stepX * 0.55));
+  ctx.fillStyle = cyan; ctx.globalAlpha = 0.35;
+  days.forEach(function(d,i){
+    ctx.fillRect(x(i) - barW/2, y(byDay[d]), barW, padT + plotH - y(byDay[d]));
+  });
+  ctx.globalAlpha = 1;
+  /* línea */
+  ctx.strokeStyle = blue; ctx.lineWidth = 2.5; ctx.lineJoin = "round"; ctx.beginPath();
+  days.forEach(function(d,i){ i === 0 ? ctx.moveTo(x(i), y(byDay[d])) : ctx.lineTo(x(i), y(byDay[d])); });
+  ctx.stroke();
+  ctx.fillStyle = blue;
+  days.forEach(function(d,i){ ctx.beginPath(); ctx.arc(x(i), y(byDay[d]), 3, 0, Math.PI*2); ctx.fill(); });
+  /* etiquetas X (máx. ~7) */
+  ctx.fillStyle = muted; ctx.textAlign = "center";
+  var every = Math.ceil(days.length / 7);
+  days.forEach(function(d,i){
+    if (i % every !== 0 && i !== days.length - 1) return;
+    var parts = d.split("-");
+    ctx.fillText(parts[2] + "/" + parts[1], x(i), h - 12);
+  });
+}
+
+/* ---------- Render: donut SVG por canal ---------- */
+function renderDonut(rows){
+  var counts = {};
+  CHANNELS.forEach(function(c){ counts[c] = 0; });
+  rows.forEach(function(o){ counts[o.channel]++; });
+  var total = rows.length;
+  var svg = $("channelDonut"), legend = $("channelLegend");
+  var cx = 95, cy = 95, r = 72, stroke = 26, circ = 2 * Math.PI * r;
+  var offset = circ * 0.25, parts = "";
+  CHANNELS.forEach(function(c){
+    var frac = total ? counts[c] / total : 0;
+    if (frac > 0){
+      parts += '<circle cx="'+cx+'" cy="'+cy+'" r="'+r+'" fill="none" stroke="'+CHANNEL_COLORS[c]+
+        '" stroke-width="'+stroke+'" stroke-dasharray="'+(frac*circ)+' '+(circ-frac*circ)+
+        '" stroke-dashoffset="'+offset+'"><title>'+escapeHtml(c)+": "+counts[c]+' pedidos</title></circle>';
+      offset -= frac * circ;
+    }
+  });
+  var styles = getComputedStyle(document.documentElement);
+  var text = styles.getPropertyValue("--text").trim() || "#0f2040";
+  var muted = styles.getPropertyValue("--muted").trim() || "#5b6b86";
+  svg.innerHTML = parts +
+    '<text x="'+cx+'" y="'+(cy-2)+'" text-anchor="middle" font-size="26" font-weight="800" fill="'+text+'">'+total+'</text>' +
+    '<text x="'+cx+'" y="'+(cy+20)+'" text-anchor="middle" font-size="12" fill="'+muted+'">pedidos</text>';
+  legend.innerHTML = CHANNELS.map(function(c){
+    var pct = total ? Math.round(counts[c] / total * 100) : 0;
+    return '<li><span class="swatch" style="background:'+CHANNEL_COLORS[c]+'"></span>' +
+      escapeHtml(c) + ' — <strong>' + counts[c] + '</strong> <span class="muted">(' + pct + '%)</span></li>';
+  }).join("");
+}
+
+/* ---------- Render: categorías y flujos ---------- */
+function renderCategories(rows){
+  var totals = {};
+  rows.forEach(function(o){
+    if (o.status === "Cancelado") return;
+    totals[o.category] = (totals[o.category] || 0) + o.amount;
+  });
+  var entries = Object.keys(totals).map(function(k){ return [k, totals[k]]; })
+    .sort(function(a,b){ return b[1] - a[1]; }).slice(0,5);
+  var max = entries.length ? entries[0][1] : 1;
+  $("categoryBars").innerHTML = entries.length ? entries.map(function(e){
+    return '<div class="bar-row"><span>'+escapeHtml(e[0])+'</span>' +
+      '<div class="bar-track"><div class="bar-fill" style="width:'+Math.round(e[1]/max*100)+'%"></div></div>' +
+      '<span class="amount">'+money.format(e[1])+'</span></div>';
+  }).join("") : '<p class="muted">Sin datos para los filtros actuales.</p>';
+}
+
+function renderWorkflows(){
+  $("workflows").innerHTML = WORKFLOWS.map(function(wf,i){
+    return '<div class="workflow"><div><h3>'+escapeHtml(wf.name)+'</h3>' +
+      '<p>'+escapeHtml(wf.desc)+'</p><p class="small">'+escapeHtml(wf.runs)+
+      ' · Estado: <strong data-wf-state="'+i+'">'+(wf.on ? "Activo" : "Pausado")+'</strong></p></div>' +
+      '<label class="switch"><input type="checkbox" data-wf="'+i+'" '+(wf.on ? "checked" : "")+
+      ' aria-label="Activar o pausar: '+escapeHtml(wf.name)+'"><span class="track"></span></label></div>';
+  }).join("");
+  Array.prototype.forEach.call(document.querySelectorAll("[data-wf]"), function(input){
+    input.addEventListener("change", function(){
+      var wf = WORKFLOWS[Number(input.getAttribute("data-wf"))];
+      wf.on = input.checked;
+      document.querySelector('[data-wf-state="'+input.getAttribute("data-wf")+'"]').textContent =
+        wf.on ? "Activo" : "Pausado";
+      toast((wf.on ? "Flujo activado: " : "Flujo pausado: ") + wf.name + " (demo)");
+    });
+  });
+}
+
+/* ---------- Render: tabla + paginación ---------- */
+function renderTable(rows){
+  var totalPages = Math.max(1, Math.ceil(rows.length / state.pageSize));
+  if (state.page > totalPages) state.page = totalPages;
+  var start = (state.page - 1) * state.pageSize;
+  var pageRows = rows.slice(start, start + state.pageSize);
+
+  $("ordersBody").innerHTML = pageRows.map(function(o){
+    return "<tr><td><strong>"+escapeHtml(o.id)+"</strong></td>" +
+      "<td>"+dateFmt.format(o.date)+"</td>" +
+      "<td>"+escapeHtml(o.client)+"</td>" +
+      "<td>"+escapeHtml(o.product)+' <span class="muted small">×'+o.qty+" · "+escapeHtml(o.category)+"</span></td>" +
+      "<td>"+escapeHtml(o.channel)+"</td>" +
+      '<td><span class="status status-'+o.status.toLowerCase()+'">'+escapeHtml(o.status)+"</span></td>" +
+      '<td class="num"><strong>'+money.format(o.amount)+"</strong></td></tr>";
+  }).join("");
+
+  $("emptyState").hidden = rows.length > 0;
+  $("resultCount").textContent = rows.length === ORDERS.length
+    ? "Mostrando los " + rows.length + " pedidos ficticios."
+    : rows.length + " de " + ORDERS.length + " pedidos coinciden con los filtros.";
+  $("pageInfo").textContent = rows.length
+    ? "Página " + state.page + " de " + totalPages + " · pedidos " + (start+1) + "–" +
+      Math.min(start + state.pageSize, rows.length) + " de " + rows.length
+    : "Sin resultados";
+  $("prevPage").disabled = state.page <= 1;
+  $("nextPage").disabled = state.page >= totalPages;
+
+  Array.prototype.forEach.call(document.querySelectorAll("th button.sort"), function(btn){
+    var key = btn.getAttribute("data-sort");
+    var label = btn.textContent.replace(/[↕↑↓]\s*$/, "").trim();
+    btn.textContent = label + " " + (key === state.sortKey ? (state.sortDir === 1 ? "↑" : "↓") : "↕");
+  });
+}
+
+function render(){
+  var rows = filteredOrders();
+  renderKpis(rows);
+  renderRevenueChart(rows);
+  renderDonut(rows);
+  renderCategories(rows);
+  renderTable(rows);
+}
+
+/* ---------- Exportación CSV local ---------- */
+function csvCell(v){
+  var s = String(v);
+  return /[",\n;]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
+}
+$("exportCsv").addEventListener("click", function(){
+  var rows = filteredOrders();
+  if (!rows.length){ toast("No hay pedidos que exportar con los filtros actuales."); return; }
+  var lines = [["Pedido","Fecha","Cliente","Producto","Categoría","Cantidad","Canal","Estado","Importe EUR"].join(";")];
+  rows.forEach(function(o){
+    lines.push([o.id, isoDay(o.date), o.client, o.product, o.category, o.qty, o.channel, o.status,
+      o.amount.toFixed(2).replace(".", ",")].map(csvCell).join(";"));
+  });
+  var blob = new Blob(["\ufeff" + lines.join("\r\n")], {type:"text/csv;charset=utf-8"});
+  var url = URL.createObjectURL(blob);
+  var a = document.createElement("a");
+  a.href = url; a.download = "pedidos-automatizacion-ventas-demo.csv";
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(function(){ URL.revokeObjectURL(url); }, 1000);
+  toast("CSV generado localmente con " + rows.length + " pedidos ficticios.");
+});
+
+/* ---------- Eventos ---------- */
+["searchInput","statusSelect","channelSelect","dateFrom","dateTo"].forEach(function(id){
+  $(id).addEventListener("input", function(){ state.page = 1; render(); });
+  $(id).addEventListener("change", function(){ state.page = 1; render(); });
+});
+$("filterForm").addEventListener("submit", function(e){ e.preventDefault(); });
+$("resetFilters").addEventListener("click", function(){
+  $("searchInput").value = ""; $("statusSelect").value = ""; $("channelSelect").value = "";
+  $("dateFrom").value = ""; $("dateTo").value = "";
+  state.page = 1; state.sortKey = "date"; state.sortDir = -1;
+  render(); toast("Filtros restablecidos.");
+});
+Array.prototype.forEach.call(document.querySelectorAll("th button.sort"), function(btn){
+  btn.addEventListener("click", function(){
+    var key = btn.getAttribute("data-sort");
+    if (state.sortKey === key) state.sortDir *= -1;
+    else { state.sortKey = key; state.sortDir = (key === "amount" || key === "date") ? -1 : 1; }
+    state.page = 1; render();
+  });
+});
+$("prevPage").addEventListener("click", function(){ if (state.page > 1){ state.page--; render(); } });
+$("nextPage").addEventListener("click", function(){ state.page++; render(); });
+
+var resizeTimer = null;
+window.addEventListener("resize", function(){
+  clearTimeout(resizeTimer);
+  resizeTimer = setTimeout(function(){ renderRevenueChart(filteredOrders()); }, 150);
+});
+
+/* ---------- Arranque ---------- */
+(function init(){
+  var dark = document.documentElement.getAttribute("data-theme") === "dark";
+  var btn = $("themeToggle");
+  btn.textContent = dark ? "☀️ Tema claro" : "🌙 Tema oscuro";
+  btn.setAttribute("aria-pressed", String(dark));
+  renderWorkflows();
+  render();
+})();
+</script>
+</body>
+</html>
